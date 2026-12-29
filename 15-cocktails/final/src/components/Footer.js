@@ -36,6 +36,7 @@ export default function Footer() {
         <div className='footer-links'>
           <Link to='/'>All 23 Projects</Link>
           <Link to='/cocktails'>Discover</Link>
+          <Link to='/my-bar'>My Bar</Link>
           <Link to='/favorites'>Favorites</Link>
           <Link to='/about'>About</Link>
         </div>

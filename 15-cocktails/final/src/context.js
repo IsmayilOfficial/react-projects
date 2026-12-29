@@ -7,6 +7,8 @@ import {
 
 const FAVORITES_STORAGE_KEY = 'cocktails_db_favorites_v1'
 const NOTES_STORAGE_KEY = 'cocktails_db_notes_v1'
+const THEME_STORAGE_KEY = 'cocktails_db_theme_v1'
+const MY_BAR_STORAGE_KEY = 'cocktails_db_my_bar_v1'
 const AppContext = React.createContext()
 
 function loadStoredFavorites() {
@@ -37,6 +39,31 @@ function loadStoredNotes() {
   }
 }
 
+function loadStoredTheme() {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY)
+    if (saved === 'dark' || saved === 'light') {
+      return saved
+    }
+    return 'light'
+  } catch (err) {
+    return 'light'
+  }
+}
+
+function loadStoredMyBar() {
+  try {
+    const raw = window.localStorage.getItem(MY_BAR_STORAGE_KEY)
+    if (!raw) {
+      return ['Gin', 'Sweet Vermouth', 'Campari']
+    }
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed : ['Gin', 'Sweet Vermouth', 'Campari']
+  } catch (err) {
+    return ['Gin', 'Sweet Vermouth', 'Campari']
+  }
+}
+
 const AppProvider = function ({ children }) {
   const [searchInput, setSearchInput] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -51,6 +78,9 @@ const AppProvider = function ({ children }) {
   const [reloadNonce, setReloadNonce] = useState(0)
   const [favorites, setFavorites] = useState(loadStoredFavorites)
   const [cocktailNotes, setCocktailNotes] = useState(loadStoredNotes)
+  const [theme, setTheme] = useState(loadStoredTheme)
+  const [myBarIngredients, setMyBarIngredients] = useState(loadStoredMyBar)
+  const [myBarFilter, setMyBarFilter] = useState('all')
 
   useEffect(function () {
     const timer = window.setTimeout(function () {
@@ -76,6 +106,28 @@ const AppProvider = function ({ children }) {
       // Ignore storage quota or restricted browsing errors
     }
   }, [cocktailNotes])
+
+  useEffect(function () {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', theme)
+    }
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme)
+    } catch (err) {
+      // Ignore storage quota or restricted browsing errors
+    }
+  }, [theme])
+
+  useEffect(function () {
+    try {
+      window.localStorage.setItem(
+        MY_BAR_STORAGE_KEY,
+        JSON.stringify(myBarIngredients)
+      )
+    } catch (err) {
+      // Ignore storage quota or restricted browsing errors
+    }
+  }, [myBarIngredients])
 
   useEffect(function () {
     let active = true
@@ -108,6 +160,8 @@ const AppProvider = function ({ children }) {
       category: category,
       alcoholic: alcoholic,
       tag: selectedTag,
+      myBarFilter: myBarFilter,
+      myBarIngredients: myBarIngredients,
       signal: controller ? controller.signal : undefined,
     })
       .then(function (items) {
@@ -131,7 +185,15 @@ const AppProvider = function ({ children }) {
         controller.abort()
       }
     }
-  }, [debouncedSearch, category, alcoholic, selectedTag, reloadNonce])
+  }, [
+    debouncedSearch,
+    category,
+    alcoholic,
+    selectedTag,
+    myBarFilter,
+    myBarIngredients,
+    reloadNonce,
+  ])
 
   const sortedCocktails = useMemo(function () {
     const copy = cocktails.slice()
@@ -248,12 +310,86 @@ const AppProvider = function ({ children }) {
     })
   }, [])
 
+  const hasInMyBar = useCallback(
+    function (ingredientName) {
+      if (!ingredientName || typeof ingredientName !== 'string') {
+        return false
+      }
+      const target = ingredientName.toLowerCase().trim()
+      return myBarIngredients.some(function (item) {
+        const itemNorm = item.toLowerCase().trim()
+        return (
+          itemNorm === target ||
+          itemNorm.indexOf(target) !== -1 ||
+          target.indexOf(itemNorm) !== -1
+        )
+      })
+    },
+    [myBarIngredients]
+  )
+
+  const toggleMyBarIngredient = useCallback(function (ingredientName) {
+    if (!ingredientName || typeof ingredientName !== 'string') {
+      return
+    }
+    const clean = ingredientName.trim()
+    const target = clean.toLowerCase()
+    setMyBarIngredients(function (prev) {
+      const exists = prev.some(function (item) {
+        return item.toLowerCase().trim() === target
+      })
+      if (exists) {
+        return prev.filter(function (item) {
+          return item.toLowerCase().trim() !== target
+        })
+      }
+      return [clean].concat(prev)
+    })
+  }, [])
+
+  const addCustomMyBarIngredient = useCallback(function (ingredientName) {
+    if (!ingredientName || typeof ingredientName !== 'string') {
+      return
+    }
+    const clean = ingredientName.trim()
+    if (!clean) {
+      return
+    }
+    const target = clean.toLowerCase()
+    setMyBarIngredients(function (prev) {
+      const exists = prev.some(function (item) {
+        return item.toLowerCase().trim() === target
+      })
+      if (exists) {
+        return prev
+      }
+      return [clean].concat(prev)
+    })
+  }, [])
+
+  const removeMyBarIngredient = useCallback(function (ingredientName) {
+    if (!ingredientName || typeof ingredientName !== 'string') {
+      return
+    }
+    const target = ingredientName.toLowerCase().trim()
+    setMyBarIngredients(function (prev) {
+      return prev.filter(function (item) {
+        return item.toLowerCase().trim() !== target
+      })
+    })
+  }, [])
+
+  const clearMyBar = useCallback(function () {
+    setMyBarIngredients([])
+  }, [])
+
   const resetFilters = useCallback(function () {
     setSearchInput('')
     setDebouncedSearch('')
     setCategory('All')
     setAlcoholic('All')
     setSelectedTag('All')
+    setMyBarFilter('all')
     setSortBy('name-asc')
   }, [])
 
@@ -267,11 +403,18 @@ const AppProvider = function ({ children }) {
     Boolean(searchInput.trim()) ||
     category !== 'All' ||
     alcoholic !== 'All' ||
-    selectedTag !== 'All'
+    selectedTag !== 'All' ||
+    myBarFilter !== 'all'
 
   const getRandomDrinkId = useCallback(async function () {
     const drink = await fetchRandomCocktail()
     return drink.id
+  }, [])
+
+  const toggleTheme = useCallback(function () {
+    setTheme(function (prev) {
+      return prev === 'dark' ? 'light' : 'dark'
+    })
   }, [])
 
   return (
@@ -304,6 +447,17 @@ const AppProvider = function ({ children }) {
         retryFetch: retryFetch,
         hasActiveFilters: hasActiveFilters,
         getRandomDrinkId: getRandomDrinkId,
+        theme: theme,
+        setTheme: setTheme,
+        toggleTheme: toggleTheme,
+        myBarIngredients: myBarIngredients,
+        myBarFilter: myBarFilter,
+        setMyBarFilter: setMyBarFilter,
+        toggleMyBarIngredient: toggleMyBarIngredient,
+        addCustomMyBarIngredient: addCustomMyBarIngredient,
+        removeMyBarIngredient: removeMyBarIngredient,
+        hasInMyBar: hasInMyBar,
+        clearMyBar: clearMyBar,
       }}
     >
       {children}

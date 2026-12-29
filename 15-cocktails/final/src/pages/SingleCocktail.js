@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useParams, Link, useHistory } from 'react-router-dom'
 import Loading from '../components/Loading'
 import CocktailImage from '../components/CocktailImage'
+import PrepModeModal from '../components/PrepModeModal'
 import { fetchCocktailById, getFilterKeyForTag } from '../utils/cocktailApi'
 import { useGlobalContext } from '../context'
 
@@ -19,6 +20,8 @@ export default function SingleCocktail() {
     getCocktailNotes,
     saveCocktailNotes,
     deleteCocktailNotes,
+    hasInMyBar,
+    toggleMyBarIngredient,
   } = useGlobalContext()
 
   const [loading, setLoading] = useState(true)
@@ -27,6 +30,7 @@ export default function SingleCocktail() {
   const [checkedItems, setCheckedItems] = useState({})
   const [reloadNonce, setReloadNonce] = useState(0)
   const [pickingRandom, setPickingRandom] = useState(false)
+  const [isPrepModeOpen, setIsPrepModeOpen] = useState(false)
 
   const [editingNotes, setEditingNotes] = useState(false)
   const [confirmDeleteNote, setConfirmDeleteNote] = useState(false)
@@ -307,6 +311,31 @@ export default function SingleCocktail() {
                 </svg>
                 <span>{saved ? 'Saved to Favorites' : 'Save to Favorites'}</span>
               </button>
+
+              <button
+                type='button'
+                className='btn btn-outline prep-mode-trigger-btn'
+                onClick={function () {
+                  setIsPrepModeOpen(true)
+                }}
+              >
+                <svg
+                  width='16'
+                  height='16'
+                  viewBox='0 0 24 24'
+                  fill='none'
+                  stroke='currentColor'
+                  strokeWidth='1.75'
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  aria-hidden='true'
+                >
+                  <path d='M8 2h8' />
+                  <path d='M9 2v4a3 3 0 0 0 6 0V2' />
+                  <path d='M6 10h12l-2 10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2L6 10z' />
+                </svg>
+                <span>Bartender Prep Mode</span>
+              </button>
             </div>
 
             <div className='detail-block'>
@@ -320,6 +349,7 @@ export default function SingleCocktail() {
               <ul className='ingredient-list'>
                 {cocktail.ingredients.map(function (item) {
                   const isChecked = Boolean(checkedItems[item.index])
+                  const inMyBar = hasInMyBar ? hasInMyBar(item.name) : false
                   return (
                     <li
                       key={item.index}
@@ -338,6 +368,19 @@ export default function SingleCocktail() {
                           {item.measure || 'To taste'}
                         </span>
                       </label>
+                      {toggleMyBarIngredient && (
+                        <button
+                          type='button'
+                          className={'ingredient-bar-btn' + (inMyBar ? ' is-in-bar' : '')}
+                          onClick={function (e) {
+                            e.stopPropagation()
+                            toggleMyBarIngredient(item.name)
+                          }}
+                          title={inMyBar ? 'Remove from My Bar' : 'Add to My Bar'}
+                        >
+                          {inMyBar ? '✓ In My Bar' : '+ My Bar'}
+                        </button>
+                      )}
                     </li>
                   )
                 })}
@@ -502,6 +545,16 @@ export default function SingleCocktail() {
           </div>
         </article>
       </div>
+
+      <PrepModeModal
+        cocktail={cocktail}
+        isOpen={isPrepModeOpen}
+        onClose={function () {
+          setIsPrepModeOpen(false)
+        }}
+        hasInMyBar={hasInMyBar}
+        toggleMyBarIngredient={toggleMyBarIngredient}
+      />
     </section>
   )
 }

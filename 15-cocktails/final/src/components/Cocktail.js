@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useGlobalContext } from '../context'
 import CocktailImage from './CocktailImage'
 
-export default function Cocktail({ id, name, image, info, glass, category, iba, tags }) {
+export default function Cocktail({ id, name, image, info, glass, category, iba, tags, barMatch }) {
   const { isFavorite, toggleFavorite, hasCocktailNotes } = useGlobalContext()
   const saved = isFavorite(id)
   const hasNotes = hasCocktailNotes(id)
@@ -93,11 +93,23 @@ export default function Cocktail({ id, name, image, info, glass, category, iba, 
             View recipe
             <span aria-hidden='true'> →</span>
           </Link>
-          {hasNotes && (
-            <span className='card-note-indicator' title='Personal tasting notes saved'>
-              Notes saved
-            </span>
-          )}
+          <div className='card-badges'>
+            {barMatch && barMatch.canMake && (
+              <span className='card-bar-badge is-ready' title='You have all ingredients in your My Bar cabinet'>
+                Can make now
+              </span>
+            )}
+            {barMatch && barMatch.oneAway && barMatch.missing && barMatch.missing[0] && (
+              <span className='card-bar-badge is-one-away' title={'Missing: ' + barMatch.missing[0]}>
+                Need: {barMatch.missing[0]}
+              </span>
+            )}
+            {hasNotes && (
+              <span className='card-note-indicator' title='Personal tasting notes saved'>
+                Notes saved
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </article>

@@ -1,4 +1,5 @@
 import React from 'react'
+import { Link } from 'react-router-dom'
 import { useGlobalContext } from '../context'
 import { TAG_FILTER_OPTIONS } from '../utils/cocktailApi'
 
@@ -6,6 +7,12 @@ const ALCOHOLIC_OPTIONS = [
   { value: 'All', label: 'All Drinks' },
   { value: 'Alcoholic', label: 'Alcoholic' },
   { value: 'Non_Alcoholic', label: 'Non-Alcoholic' },
+]
+
+const BAR_MATCH_OPTIONS = [
+  { value: 'all', label: 'All Catalog' },
+  { value: 'can-make', label: 'Can Make Now' },
+  { value: 'one-away', label: '1 Item Away' },
 ]
 
 export default function FilterBar() {
@@ -23,6 +30,9 @@ export default function FilterBar() {
     loading,
     hasActiveFilters,
     resetFilters,
+    myBarFilter,
+    setMyBarFilter,
+    myBarIngredients,
   } = useGlobalContext()
 
   return (
@@ -128,6 +138,37 @@ export default function FilterBar() {
             )
           })}
         </div>
+      </div>
+
+      <div className='bar-match-filter-row' role='group' aria-label='Filter by My Bar inventory'>
+        <div className='bar-match-left'>
+          <span className='tag-filter-label'>My Bar Cabinet</span>
+          <div className='segmented-control' role='tablist' aria-label='Cabinet availability'>
+            {BAR_MATCH_OPTIONS.map(function (option) {
+              const isActive = myBarFilter === option.value
+              return (
+                <button
+                  key={option.value}
+                  type='button'
+                  role='tab'
+                  aria-selected={isActive}
+                  className={'segment-btn' + (isActive ? ' is-active' : '')}
+                  onClick={function () {
+                    setMyBarFilter(option.value)
+                  }}
+                >
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <Link to='/my-bar' className='cabinet-shortcut-link'>
+          <span className='cabinet-icon' aria-hidden='true'>🍸</span>
+          <span>Open My Bar Cabinet ({myBarIngredients.length})</span>
+          <span aria-hidden='true'> →</span>
+        </Link>
       </div>
     </div>
   )

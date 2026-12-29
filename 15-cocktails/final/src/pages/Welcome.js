@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import CocktailImage from '../components/CocktailImage'
+import ProjectDrawer from '../components/ProjectDrawer'
 import {
   TOPIC_FILTERS,
   PROJECTS_CATALOG,
@@ -20,6 +21,7 @@ export default function Welcome() {
   const [selectedTopic, setSelectedTopic] = useState('All')
   const [query, setQuery] = useState('')
   const [selectedTier, setSelectedTier] = useState('studio')
+  const [drawerProject, setDrawerProject] = useState(null)
   const [formState, setFormState] = useState({
     name: '',
     email: '',
@@ -404,16 +406,33 @@ export default function Welcome() {
                     </div>
                     <div className='project-row-action'>
                       {project.liveRoute ? (
-                        <Link
-                          to={project.liveRoute}
-                          className='btn btn-primary project-demo-btn'
-                        >
-                          Open Live Demo
-                        </Link>
+                        <div className='project-action-dual'>
+                          <Link
+                            to={project.liveRoute}
+                            className='btn btn-primary project-demo-btn'
+                          >
+                            Open App
+                          </Link>
+                          <button
+                            type='button'
+                            className='btn btn-outline project-demo-btn'
+                            onClick={function () {
+                              setDrawerProject(project)
+                            }}
+                          >
+                            Preview
+                          </button>
+                        </div>
                       ) : (
-                        <span className='project-edition-label'>
-                          setup / final
-                        </span>
+                        <button
+                          type='button'
+                          className='btn btn-outline project-demo-btn'
+                          onClick={function () {
+                            setDrawerProject(project)
+                          }}
+                        >
+                          Interactive Demo
+                        </button>
                       )}
                     </div>
                   </article>
@@ -764,6 +783,18 @@ export default function Welcome() {
           )}
         </div>
       </section>
+
+      <ProjectDrawer
+        project={drawerProject}
+        isOpen={Boolean(drawerProject)}
+        onClose={function () {
+          setDrawerProject(null)
+        }}
+        onSelectProject={function (p) {
+          setDrawerProject(p)
+        }}
+        allProjects={PROJECTS_CATALOG}
+      />
     </div>
   )
 }

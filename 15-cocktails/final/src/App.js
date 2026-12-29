@@ -7,6 +7,7 @@ import {
 } from 'react-router-dom'
 import Welcome from './pages/Welcome'
 import Home from './pages/Home'
+import MyBar from './pages/MyBar'
 import Favorites from './pages/Favorites'
 import About from './pages/About'
 import SingleCocktail from './pages/SingleCocktail'
@@ -40,6 +41,9 @@ function App() {
             </Route>
             <Route path='/cocktails'>
               <Home />
+            </Route>
+            <Route path='/my-bar'>
+              <MyBar />
             </Route>
             <Route path='/favorites'>
               <Favorites />

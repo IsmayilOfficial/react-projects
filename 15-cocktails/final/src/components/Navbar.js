@@ -9,8 +9,64 @@ function scrollToSection(id) {
   }
 }
 
+function ThemeToggleButton({ theme, onToggle }) {
+  const isDark = theme === 'dark'
+  return (
+    <button
+      type='button'
+      className='btn btn-outline theme-toggle'
+      aria-pressed={isDark}
+      aria-label={
+        isDark
+          ? 'Switch to light editorial theme'
+          : 'Switch to dark luxury bar theme'
+      }
+      title={isDark ? 'Switch to light paper theme' : 'Switch to dark charcoal & brass bar theme'}
+      onClick={onToggle}
+    >
+      {isDark ? (
+        <svg
+          width='15'
+          height='15'
+          viewBox='0 0 24 24'
+          fill='none'
+          stroke='currentColor'
+          strokeWidth='1.75'
+          strokeLinecap='round'
+          strokeLinejoin='round'
+          aria-hidden='true'
+        >
+          <circle cx='12' cy='12' r='4.5' />
+          <path d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41' />
+        </svg>
+      ) : (
+        <svg
+          width='15'
+          height='15'
+          viewBox='0 0 24 24'
+          fill='none'
+          stroke='currentColor'
+          strokeWidth='1.75'
+          strokeLinecap='round'
+          strokeLinejoin='round'
+          aria-hidden='true'
+        >
+          <path d='M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z' />
+        </svg>
+      )}
+      <span>{isDark ? 'Light' : 'Dark Bar'}</span>
+    </button>
+  )
+}
+
 export default function Navbar() {
-  const { favorites, getRandomDrinkId } = useGlobalContext()
+  const {
+    favorites,
+    getRandomDrinkId,
+    theme,
+    toggleTheme,
+    myBarIngredients,
+  } = useGlobalContext()
   const [picking, setPicking] = useState(false)
   const history = useHistory()
   const location = useLocation()
@@ -75,15 +131,18 @@ export default function Navbar() {
             </a>
           </nav>
 
-          <button
-            type='button'
-            className='btn btn-primary header-cta'
-            onClick={function () {
-              scrollToSection('pricing')
-            }}
-          >
-            Get Access
-          </button>
+          <div className='header-actions'>
+            <ThemeToggleButton theme={theme} onToggle={toggleTheme} />
+            <button
+              type='button'
+              className='btn btn-primary header-cta'
+              onClick={function () {
+                scrollToSection('pricing')
+              }}
+            >
+              Get Access
+            </button>
+          </div>
         </div>
       </header>
     )
@@ -104,6 +163,16 @@ export default function Navbar() {
             activeClassName='is-active'
           >
             Discover
+          </NavLink>
+          <NavLink
+            to='/my-bar'
+            className='nav-link'
+            activeClassName='is-active'
+          >
+            My Bar
+            {myBarIngredients.length > 0 && (
+              <span className='nav-count'>({myBarIngredients.length})</span>
+            )}
           </NavLink>
           <NavLink
             to='/favorites'
@@ -127,16 +196,20 @@ export default function Navbar() {
           </Link>
         </nav>
 
-        <button
-          type='button'
-          className='btn btn-primary header-cta'
-          onClick={handleRandom}
-          disabled={picking}
-        >
-          {picking ? 'Selecting...' : 'Random Drink'}
-        </button>
+        <div className='header-actions'>
+          <ThemeToggleButton theme={theme} onToggle={toggleTheme} />
+          <button
+            type='button'
+            className='btn btn-primary header-cta'
+            onClick={handleRandom}
+            disabled={picking}
+          >
+            {picking ? 'Selecting...' : 'Random Drink'}
+          </button>
+        </div>
       </div>
     </header>
   )
 }
+
 

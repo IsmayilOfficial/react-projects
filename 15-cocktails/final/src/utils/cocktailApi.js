@@ -11,6 +11,25 @@ export const TAG_FILTER_OPTIONS = [
   { value: 'New Era', label: 'New Era' },
 ]
 
+export const STAPLE_BAR_CATEGORIES = [
+  {
+    category: 'Base Spirits',
+    items: ['Gin', 'Vodka', 'Bourbon', 'Rye Whiskey', 'Light Rum', 'Dark Rum', 'Tequila', 'Cognac', 'Mezcal'],
+  },
+  {
+    category: 'Liqueurs & Fortified',
+    items: ['Triple Sec', 'Campari', 'Sweet Vermouth', 'Dry Vermouth', 'Amaretto', 'Kahlua', 'Baileys irish cream', 'Maraschino Liqueur', 'Aperol', 'Cointreau'],
+  },
+  {
+    category: 'Citrus & Mixers',
+    items: ['Lemon Juice', 'Lime Juice', 'Simple Syrup', 'Orange Juice', 'Club Soda', 'Tonic Water', 'Ginger Beer', 'Grenadine', 'Pineapple Juice'],
+  },
+  {
+    category: 'Bitters & Accents',
+    items: ['Angostura Bitters', 'Orange Bitters', 'Mint', 'Egg White', 'Sugar'],
+  },
+]
+
 export function formatTagLabel(raw) {
   const cleaned = typeof raw === 'string' ? raw.trim() : ''
   if (!cleaned) {
@@ -138,8 +157,120 @@ export function matchesTagFilter(drink, filterTag) {
   return tags.some(function (t) { return t.toLowerCase() === target })
 }
 
+export function extractDrinkIngredients(item) {
+  const list = []
+  for (let i = 1; i <= 15; i += 1) {
+    const rawName = item && item['strIngredient' + i]
+    const name = typeof rawName === 'string' ? rawName.trim() : ''
+    if (name) {
+      list.push(name)
+    }
+  }
+  return list
+}
+
+export function normalizeIngredientName(name) {
+  if (!name || typeof name !== 'string') {
+    return ''
+  }
+  return name
+    .toLowerCase()
+    .replace(/^fresh\s+/, '')
+    .trim()
+}
+
+export function matchesIngredient(drinkIng, userCabinetSet) {
+  const dNorm = normalizeIngredientName(drinkIng)
+  if (!dNorm) {
+    return false
+  }
+  if (userCabinetSet.has(dNorm)) {
+    return true
+  }
+
+  const iterator = userCabinetSet.values()
+  let next = iterator.next()
+  while (!next.done) {
+    const userItem = next.value
+    if (dNorm === userItem) {
+      return true
+    }
+    if (dNorm.indexOf(userItem) !== -1 || userItem.indexOf(dNorm) !== -1) {
+      return true
+    }
+    if (
+      (dNorm.indexOf('bourbon') !== -1 ||
+        dNorm.indexOf('whiskey') !== -1 ||
+        dNorm.indexOf('rye') !== -1) &&
+      (userItem.indexOf('bourbon') !== -1 ||
+        userItem.indexOf('whiskey') !== -1 ||
+        userItem.indexOf('rye') !== -1)
+    ) {
+      return true
+    }
+    if (
+      (dNorm.indexOf('triple sec') !== -1 || dNorm.indexOf('cointreau') !== -1) &&
+      (userItem.indexOf('triple sec') !== -1 || userItem.indexOf('cointreau') !== -1)
+    ) {
+      return true
+    }
+    if (
+      dNorm.indexOf('vermouth') !== -1 &&
+      userItem.indexOf('vermouth') !== -1
+    ) {
+      if (dNorm.indexOf('sweet') !== -1 && userItem.indexOf('sweet') !== -1) return true
+      if (dNorm.indexOf('dry') !== -1 && userItem.indexOf('dry') !== -1) return true
+    }
+    next = iterator.next()
+  }
+  return false
+}
+
+export function evaluateBarMatch(drinkIngredients, userCabinetList) {
+  const list = Array.isArray(drinkIngredients) ? drinkIngredients : []
+  const userCabinetSet = new Set(
+    (userCabinetList || []).map(normalizeIngredientName).filter(Boolean)
+  )
+
+  if (list.length === 0 || userCabinetSet.size === 0) {
+    return {
+      total: list.length,
+      matched: [],
+      missing: list,
+      canMake: false,
+      oneAway: false,
+      matchPercentage: 0,
+    }
+  }
+
+  const matched = []
+  const missing = []
+
+  list.forEach(function (ing) {
+    if (matchesIngredient(ing, userCabinetSet)) {
+      matched.push(ing)
+    } else {
+      missing.push(ing)
+    }
+  })
+
+  const canMake = missing.length === 0 && list.length > 0
+  const oneAway = missing.length === 1 && list.length > 1
+  const matchPercentage = Math.round((matched.length / list.length) * 100)
+
+  return {
+    total: list.length,
+    matched: matched,
+    missing: missing,
+    canMake: canMake,
+    oneAway: oneAway,
+    matchPercentage: matchPercentage,
+  }
+}
+
 export function normalizeDrinkSummary(item, fallback) {
   const defaults = fallback || {}
+  const extractedIngredients = extractDrinkIngredients(item)
   return {
     id: item.idDrink,
     name: item.strDrink,
@@ -149,6 +280,10 @@ export function normalizeDrinkSummary(item, fallback) {
     category: item.strCategory || defaults.category || '',
     iba: item.strIBA || defaults.iba || '',
     tags: item.strIBA || item.strTags ? extractDrinkTags(item) : (defaults.tags || []),
+    ingredients:
+      extractedIngredients.length > 0
+        ? extractedIngredients
+        : (defaults.ingredients || []),
   }
 }
 
@@ -257,7 +392,11 @@ export async function fetchCocktails(params) {
   const category = params.category || 'All'
   const alcoholic = params.alcoholic || 'All'
   const tag = params.tag || 'All'
+  const myBarFilter = params.myBarFilter || 'all'
+  const myBarIngredients = params.myBarIngredients || []
   const signal = params.signal
+
+  let baseDrinks = []
 
   if (searchTerm) {
     const data = await fetchJson(
@@ -265,33 +404,15 @@ export async function fetchCocktails(params) {
       signal
     )
     const drinks = data && Array.isArray(data.drinks) ? data.drinks : []
-    return drinks
-      .map(function (item) {
-        return normalizeDrinkSummary(item)
-      })
-      .filter(function (item) {
-        const matchesCat = category === 'All' || item.category === category
-        const matchesAlc = matchesAlcoholicFilter(item.info, alcoholic)
-        const matchesTag = matchesTagFilter(item, tag)
-        return matchesCat && matchesAlc && matchesTag
-      })
-  }
-
-  if (tag !== 'All') {
+    baseDrinks = drinks.map(function (item) {
+      return normalizeDrinkSummary(item)
+    })
+  } else if (tag !== 'All' || myBarFilter !== 'all') {
     const pool = await loadFullDetailPool(signal)
-    return pool
-      .map(function (item) {
-        return normalizeDrinkSummary(item)
-      })
-      .filter(function (item) {
-        const matchesCat = category === 'All' || item.category === category
-        const matchesAlc = matchesAlcoholicFilter(item.info, alcoholic)
-        const matchesTag = matchesTagFilter(item, tag)
-        return matchesCat && matchesAlc && matchesTag
-      })
-  }
-
-  if (category !== 'All' && alcoholic !== 'All') {
+    baseDrinks = pool.map(function (item) {
+      return normalizeDrinkSummary(item)
+    })
+  } else if (category !== 'All' && alcoholic !== 'All') {
     const results = await Promise.all([
       fetchJson(API_BASE + '/filter.php?c=' + encodeURIComponent(category), signal),
       fetchJson(API_BASE + '/filter.php?a=' + encodeURIComponent(alcoholic), signal),
@@ -303,7 +424,7 @@ export async function fetchCocktails(params) {
         return item.idDrink
       })
     )
-    return catDrinks
+    baseDrinks = catDrinks
       .filter(function (item) {
         return alcIds.has(item.idDrink)
       })
@@ -313,37 +434,55 @@ export async function fetchCocktails(params) {
           info: formatAlcoholicLabel(alcoholic),
         })
       })
-  }
-
-  if (category !== 'All') {
+  } else if (category !== 'All') {
     const data = await fetchJson(
       API_BASE + '/filter.php?c=' + encodeURIComponent(category),
       signal
     )
     const drinks = data && Array.isArray(data.drinks) ? data.drinks : []
-    return drinks.map(function (item) {
+    baseDrinks = drinks.map(function (item) {
       return normalizeDrinkSummary(item, { category: category })
     })
-  }
-
-  if (alcoholic !== 'All') {
+  } else if (alcoholic !== 'All') {
     const data = await fetchJson(
       API_BASE + '/filter.php?a=' + encodeURIComponent(alcoholic),
       signal
     )
     const drinks = data && Array.isArray(data.drinks) ? data.drinks : []
-    return drinks.map(function (item) {
+    baseDrinks = drinks.map(function (item) {
       return normalizeDrinkSummary(item, {
         info: formatAlcoholicLabel(alcoholic),
       })
     })
+  } else {
+    const data = await fetchJson(API_BASE + '/search.php?s=c', signal)
+    const drinks = data && Array.isArray(data.drinks) ? data.drinks : []
+    baseDrinks = drinks.map(function (item) {
+      return normalizeDrinkSummary(item)
+    })
   }
 
-  const data = await fetchJson(API_BASE + '/search.php?s=c', signal)
-  const drinks = data && Array.isArray(data.drinks) ? data.drinks : []
-  return drinks.map(function (item) {
-    return normalizeDrinkSummary(item)
-  })
+  // Filter and attach bar matching scores
+  return baseDrinks
+    .filter(function (item) {
+      const matchesCat = category === 'All' || item.category === category
+      const matchesAlc = matchesAlcoholicFilter(item.info, alcoholic)
+      const matchesTag = matchesTagFilter(item, tag)
+      return matchesCat && matchesAlc && matchesTag
+    })
+    .map(function (item) {
+      const match = evaluateBarMatch(item.ingredients, myBarIngredients)
+      return Object.assign({}, item, { barMatch: match })
+    })
+    .filter(function (item) {
+      if (myBarFilter === 'can-make') {
+        return item.barMatch && item.barMatch.canMake
+      }
+      if (myBarFilter === 'one-away') {
+        return item.barMatch && item.barMatch.oneAway
+      }
+      return true
+    })
 }
 
 export async function fetchCocktailById(id, signal) {

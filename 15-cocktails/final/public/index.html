@@ -36,6 +36,16 @@
       Learn how to configure a non-root public URL by running `npm run build`.
     -->
     <title>Cocktails DB</title>
+    <script>
+      ;(function () {
+        try {
+          var t = window.localStorage.getItem('cocktails_db_theme_v1')
+          if (t === 'dark' || t === 'light') {
+            document.documentElement.setAttribute('data-theme', t)
+          }
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
