@@ -1,0 +1,5 @@
+{
+  "name": "Cocktails DB",
+  "description": "Search and browse cocktail recipes from TheCocktailDB across multiple pages. Imported from a 23-project React tutorial collection.",
+  "requestFramePermissions": []
+}

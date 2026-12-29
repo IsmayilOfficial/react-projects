@@ -1,5 +1,5 @@
 {
-  "name": "reminder",
+  "name": "cocktails",
   "version": "0.1.0",
   "private": true,
   "dependencies": {
@@ -12,8 +12,9 @@
     "react-scripts": "3.4.3"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "CI= react-scripts build",
+    "dev": "BROWSER=none NODE_OPTIONS=--openssl-legacy-provider PORT=3000 HOST=0.0.0.0 DANGEROUSLY_DISABLE_HOST_CHECK=true react-scripts start",
+    "start": "BROWSER=none NODE_OPTIONS=--openssl-legacy-provider PORT=3000 HOST=0.0.0.0 DANGEROUSLY_DISABLE_HOST_CHECK=true react-scripts start",
+    "build": "NODE_OPTIONS=--openssl-legacy-provider CI= react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },

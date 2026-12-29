@@ -1,0 +1,14 @@
+{
+  "name": "react-projects-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "15-cocktails/final"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=15-cocktails/final",
+    "start": "npm run start --workspace=15-cocktails/final",
+    "build": "npm run build --workspace=15-cocktails/final",
+    "test": "npm run test --workspace=15-cocktails/final"
+  }
+}
