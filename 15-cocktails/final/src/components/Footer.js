@@ -18,6 +18,9 @@ export default function Footer() {
             <a href='#curriculum'>Curriculum</a>
             <Link to='/cocktails'>Cocktails DB Demo</Link>
             <a href='#pricing'>Pricing</a>
+            <a href='mailto:tahmazov.ismayil@gmail.com'>
+              tahmazov.ismayil@gmail.com
+            </a>
           </div>
         </div>
       </footer>

@@ -1693,6 +1693,67 @@ select:focus-visible {
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
+.demo-screenshots {
+  margin-top: 3.75rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.demo-screenshots-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.demo-screenshots-header .demo-kicker {
+  margin-bottom: 0;
+}
+
+.demo-screenshots-note {
+  font-size: 0.86rem;
+  color: rgba(248, 246, 242, 0.72);
+}
+
+.demo-screenshots-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.demo-shot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  transition: transform 200ms var(--ease-out);
+}
+
+.demo-shot-card:hover {
+  transform: translateY(-2px);
+}
+
+.demo-shot-frame {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  aspect-ratio: 16 / 10;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.demo-shot-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.demo-shot-caption {
+  font-size: 0.82rem;
+  color: rgba(248, 246, 242, 0.86);
+}
+
 /* Pricing Grid & Inquiry Panel */
 .welcome-pricing-header {
   max-width: 680px;
@@ -1823,6 +1884,19 @@ select:focus-visible {
   max-width: 44ch;
 }
 
+.inline-mail-link {
+  color: var(--accent-primary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(36, 56, 48, 0.4);
+}
+
+.inline-mail-link:hover {
+  color: var(--ink-primary);
+  text-decoration-color: var(--ink-primary);
+}
+
 .inquiry-tier-switch {
   display: flex;
   flex-wrap: wrap;
@@ -1923,6 +1997,11 @@ select:focus-visible {
   .pricing-grid {
     grid-template-columns: 1fr;
     max-width: 560px;
+  }
+
+  .demo-screenshots-grid {
+    grid-template-columns: 1fr;
+    max-width: 600px;
   }
 
   .welcome-hero-title {

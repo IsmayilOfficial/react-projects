@@ -7,6 +7,8 @@ import {
   PRICING_TIERS,
 } from '../data/projectsCatalog'
 
+const SALES_CONTACT_EMAIL = 'tahmazov.ismayil@gmail.com'
+
 function scrollToId(id) {
   const el = document.getElementById(id)
   if (el) {
@@ -461,6 +463,53 @@ export default function Welcome() {
               />
             </div>
           </div>
+
+          <div className='demo-screenshots'>
+            <div className='demo-screenshots-header'>
+              <p className='demo-kicker'>Actual Browser Captures</p>
+              <p className='demo-screenshots-note'>
+                Select any view to open the live interface directly.
+              </p>
+            </div>
+            <div className='demo-screenshots-grid'>
+              <Link to='/cocktails' className='demo-shot-card'>
+                <div className='demo-shot-frame'>
+                  <img
+                    src='/screenshots/05-cocktails-catalog.png'
+                    alt='Cocktails DB IBA selection filter grid showing Americano, Angel Face, and Aviation cards'
+                    className='demo-shot-img'
+                  />
+                </div>
+                <span className='demo-shot-caption'>
+                  Tag &amp; category filtering · /cocktails
+                </span>
+              </Link>
+              <Link to='/cocktail/11003' className='demo-shot-card'>
+                <div className='demo-shot-frame'>
+                  <img
+                    src='/screenshots/06-cocktails-recipe.png'
+                    alt='Negroni recipe detail view with measured ingredients checklist and IBA tags'
+                    className='demo-shot-img'
+                  />
+                </div>
+                <span className='demo-shot-caption'>
+                  Recipe detail &amp; checklist · /cocktail/11003
+                </span>
+              </Link>
+              <Link to='/about' className='demo-shot-card'>
+                <div className='demo-shot-frame'>
+                  <img
+                    src='/screenshots/07-cocktails-about.png'
+                    alt='Cocktails DB editorial About page with bar photography'
+                    className='demo-shot-img'
+                  />
+                </div>
+                <span className='demo-shot-caption'>
+                  Editorial About page · /about
+                </span>
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -536,7 +585,14 @@ export default function Welcome() {
                 <strong>
                   {activeTierObj.name} ({activeTierObj.price})
                 </strong>
-                . No card is charged inside this preview page.
+                , or email{' '}
+                <a
+                  href={'mailto:' + SALES_CONTACT_EMAIL}
+                  className='inline-mail-link'
+                >
+                  {SALES_CONTACT_EMAIL}
+                </a>{' '}
+                directly.
               </p>
               <div className='inquiry-tier-switch' role='group' aria-label='Selected license'>
                 {PRICING_TIERS.map(function (tier) {
@@ -569,12 +625,67 @@ export default function Welcome() {
                   <strong>
                     {submittedOrder.tierName} ({submittedOrder.tierPrice})
                   </strong>{' '}
-                  has been captured locally for{' '}
-                  <strong>{submittedOrder.email}</strong>. Because this is a
-                  frontend preview without a connected checkout backend, no
-                  email was sent and no payment was processed.
+                  has been prepared for <strong>{submittedOrder.email}</strong>.
+                  Send it directly to{' '}
+                  <a
+                    href={
+                      'mailto:' +
+                      SALES_CONTACT_EMAIL +
+                      '?subject=' +
+                      encodeURIComponent(
+                        'React Projects License — ' + submittedOrder.tierName
+                      ) +
+                      '&body=' +
+                      encodeURIComponent(
+                        'Name: ' +
+                          submittedOrder.name +
+                          '\nEmail: ' +
+                          submittedOrder.email +
+                          '\nLicense: ' +
+                          submittedOrder.tierName +
+                          ' (' +
+                          submittedOrder.tierPrice +
+                          ')' +
+                          (submittedOrder.note
+                            ? '\nNotes: ' + submittedOrder.note
+                            : '')
+                      )
+                    }
+                    className='inline-mail-link'
+                  >
+                    {SALES_CONTACT_EMAIL}
+                  </a>{' '}
+                  to complete your order.
                 </p>
                 <div className='inquiry-confirm-actions'>
+                  <a
+                    href={
+                      'mailto:' +
+                      SALES_CONTACT_EMAIL +
+                      '?subject=' +
+                      encodeURIComponent(
+                        'React Projects License — ' + submittedOrder.tierName
+                      ) +
+                      '&body=' +
+                      encodeURIComponent(
+                        'Name: ' +
+                          submittedOrder.name +
+                          '\nEmail: ' +
+                          submittedOrder.email +
+                          '\nLicense: ' +
+                          submittedOrder.tierName +
+                          ' (' +
+                          submittedOrder.tierPrice +
+                          ')' +
+                          (submittedOrder.note
+                            ? '\nNotes: ' + submittedOrder.note
+                            : '')
+                      )
+                    }
+                    className='btn btn-primary'
+                  >
+                    Email {SALES_CONTACT_EMAIL}
+                  </a>
                   <button
                     type='button'
                     className='btn btn-outline'
@@ -584,9 +695,6 @@ export default function Welcome() {
                   >
                     Submit another request
                   </button>
-                  <Link to='/cocktails' className='btn btn-primary'>
-                    Explore Cocktails DB
-                  </Link>
                 </div>
               </div>
             ) : (
@@ -613,7 +721,7 @@ export default function Welcome() {
                     id='inquiry-email'
                     type='email'
                     value={formState.email}
-                    placeholder='alex@studio.com'
+                    placeholder='you@example.com'
                     onChange={function (e) {
                       handleFieldChange('email', e.target.value)
                     }}
