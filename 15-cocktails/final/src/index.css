@@ -58,7 +58,8 @@ a {
 
 button,
 input,
-select {
+select,
+textarea {
   font-family: inherit;
   font-size: inherit;
   color: inherit;
@@ -67,7 +68,8 @@ select {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+textarea:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
@@ -674,6 +676,10 @@ select:focus-visible {
   margin-top: auto;
   padding-top: 0.75rem;
   border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .card-link {
@@ -688,6 +694,13 @@ select:focus-visible {
 
 .card-link:hover {
   opacity: 0.75;
+}
+
+.card-note-indicator {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--accent-brass);
+  white-space: nowrap;
 }
 
 /* Resilient Image Fallback */
@@ -1048,6 +1061,122 @@ select:focus-visible {
   line-height: 1.75;
   color: var(--ink-secondary);
   max-width: 62ch;
+}
+
+/* Personal Tasting Notes & Preparation Tips */
+.notes-meta-label {
+  font-size: 0.8rem;
+  color: var(--accent-brass);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.notes-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.notes-empty-copy {
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+  max-width: 56ch;
+}
+
+.notes-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.notes-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.notes-field label {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.notes-field textarea {
+  width: 100%;
+  min-height: 86px;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--ink-primary);
+  resize: vertical;
+  transition: border-color 160ms var(--ease-out);
+}
+
+.notes-field textarea::placeholder {
+  color: var(--ink-muted);
+}
+
+.notes-field textarea:focus {
+  border-color: var(--accent-primary);
+}
+
+.notes-error {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--accent-danger);
+}
+
+.notes-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding-top: 0.25rem;
+}
+
+.notes-storage-hint {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.notes-display {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 1.35rem 1.4rem;
+}
+
+.notes-entry-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--accent-brass);
+  margin-bottom: 0.35rem;
+}
+
+.notes-entry-text {
+  font-size: 0.96rem;
+  line-height: 1.68;
+  color: var(--ink-primary);
+  white-space: pre-line;
+  max-width: 58ch;
+}
+
+.notes-display-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-hairline);
 }
 
 .detail-footnotes {

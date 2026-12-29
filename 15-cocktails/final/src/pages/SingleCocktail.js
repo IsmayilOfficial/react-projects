@@ -16,6 +16,9 @@ export default function SingleCocktail() {
     setSearchInput,
     setCategory,
     setAlcoholic,
+    getCocktailNotes,
+    saveCocktailNotes,
+    deleteCocktailNotes,
   } = useGlobalContext()
 
   const [loading, setLoading] = useState(true)
@@ -24,6 +27,13 @@ export default function SingleCocktail() {
   const [checkedItems, setCheckedItems] = useState({})
   const [reloadNonce, setReloadNonce] = useState(0)
   const [pickingRandom, setPickingRandom] = useState(false)
+
+  const [editingNotes, setEditingNotes] = useState(false)
+  const [confirmDeleteNote, setConfirmDeleteNote] = useState(false)
+  const [tastingDraft, setTastingDraft] = useState('')
+  const [prepDraft, setPrepDraft] = useState('')
+  const [noteFormError, setNoteFormError] = useState('')
+  const [noteSavedNotice, setNoteSavedNotice] = useState(false)
 
   useEffect(
     function () {
@@ -34,6 +44,10 @@ export default function SingleCocktail() {
       setLoading(true)
       setError('')
       setCheckedItems({})
+      setEditingNotes(false)
+      setConfirmDeleteNote(false)
+      setNoteFormError('')
+      setNoteSavedNotice(false)
 
       fetchCocktailById(id, controller ? controller.signal : undefined)
         .then(function (detail) {
@@ -140,7 +154,60 @@ export default function SingleCocktail() {
   }
 
   const saved = isFavorite(cocktail.id)
+  const savedNotes = getCocktailNotes(cocktail.id)
   const metaParts = [cocktail.category, cocktail.glass, cocktail.info].filter(Boolean)
+
+  function formatSavedDate(isoString) {
+    if (!isoString) {
+      return ''
+    }
+    try {
+      return new Date(isoString).toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+      })
+    } catch (err) {
+      return ''
+    }
+  }
+
+  function handleStartEditNotes() {
+    setTastingDraft(savedNotes && savedNotes.tastingNote ? savedNotes.tastingNote : '')
+    setPrepDraft(savedNotes && savedNotes.prepTips ? savedNotes.prepTips : '')
+    setNoteFormError('')
+    setNoteSavedNotice(false)
+    setConfirmDeleteNote(false)
+    setEditingNotes(true)
+  }
+
+  function handleSaveNotes(e) {
+    e.preventDefault()
+    const cleanTasting = tastingDraft.trim()
+    const cleanPrep = prepDraft.trim()
+    if (!cleanTasting && !cleanPrep && !savedNotes) {
+      setNoteFormError('Add a tasting note or preparation tip before saving.')
+      return
+    }
+    saveCocktailNotes(cocktail.id, {
+      tastingNote: cleanTasting,
+      prepTips: cleanPrep,
+    })
+    setEditingNotes(false)
+    setNoteFormError('')
+    setNoteSavedNotice(Boolean(cleanTasting || cleanPrep))
+  }
+
+  function handleCancelEditNotes() {
+    setEditingNotes(false)
+    setNoteFormError('')
+  }
+
+  function handleConfirmDeleteNotes() {
+    deleteCocktailNotes(cocktail.id)
+    setConfirmDeleteNote(false)
+    setEditingNotes(false)
+    setNoteSavedNotice(false)
+  }
 
   return (
     <section className='page-section detail-page'>
@@ -280,6 +347,148 @@ export default function SingleCocktail() {
             <div className='detail-block'>
               <h2>Preparation</h2>
               <p className='detail-instructions'>{cocktail.instructions}</p>
+            </div>
+
+            <div className='detail-block detail-notes-block'>
+              <div className='detail-block-header'>
+                <h2>Tasting Notes &amp; Tips</h2>
+                {savedNotes && !editingNotes && (
+                  <span className='notes-meta-label'>
+                    {noteSavedNotice
+                      ? 'Saved locally'
+                      : 'Saved ' + formatSavedDate(savedNotes.updatedAt)}
+                  </span>
+                )}
+              </div>
+
+              {editingNotes ? (
+                <form className='notes-form' onSubmit={handleSaveNotes} noValidate>
+                  <div className='notes-field'>
+                    <label htmlFor='tasting-note-input'>Tasting notes</label>
+                    <textarea
+                      id='tasting-note-input'
+                      rows='3'
+                      maxLength='600'
+                      value={tastingDraft}
+                      placeholder='Flavor balance, sweetness, aroma, or spirit pairing ideas...'
+                      onChange={function (e) {
+                        setTastingDraft(e.target.value)
+                        if (noteFormError) {
+                          setNoteFormError('')
+                        }
+                      }}
+                    />
+                  </div>
+
+                  <div className='notes-field'>
+                    <label htmlFor='prep-tips-input'>Preparation tips</label>
+                    <textarea
+                      id='prep-tips-input'
+                      rows='3'
+                      maxLength='600'
+                      value={prepDraft}
+                      placeholder='Dilution time, ice size, garnish prep, or ratio tweaks...'
+                      onChange={function (e) {
+                        setPrepDraft(e.target.value)
+                        if (noteFormError) {
+                          setNoteFormError('')
+                        }
+                      }}
+                    />
+                  </div>
+
+                  {noteFormError && (
+                    <p className='notes-error' role='alert'>
+                      {noteFormError}
+                    </p>
+                  )}
+
+                  <div className='notes-form-actions'>
+                    <button type='submit' className='btn btn-primary'>
+                      Save notes
+                    </button>
+                    <button
+                      type='button'
+                      className='btn btn-outline'
+                      onClick={handleCancelEditNotes}
+                    >
+                      Cancel
+                    </button>
+                    <span className='notes-storage-hint'>
+                      Stored locally in this browser
+                    </span>
+                  </div>
+                </form>
+              ) : savedNotes ? (
+                <div className='notes-display'>
+                  {savedNotes.tastingNote && (
+                    <div className='notes-entry'>
+                      <h3 className='notes-entry-label'>Tasting Notes</h3>
+                      <p className='notes-entry-text'>{savedNotes.tastingNote}</p>
+                    </div>
+                  )}
+                  {savedNotes.prepTips && (
+                    <div className='notes-entry'>
+                      <h3 className='notes-entry-label'>Preparation Tips</h3>
+                      <p className='notes-entry-text'>{savedNotes.prepTips}</p>
+                    </div>
+                  )}
+                  <div className='notes-display-actions'>
+                    <button
+                      type='button'
+                      className='btn btn-outline'
+                      onClick={handleStartEditNotes}
+                    >
+                      Edit notes
+                    </button>
+                    {!confirmDeleteNote ? (
+                      <button
+                        type='button'
+                        className='text-reset-btn'
+                        onClick={function () {
+                          setConfirmDeleteNote(true)
+                        }}
+                      >
+                        Remove notes
+                      </button>
+                    ) : (
+                      <div className='confirm-inline'>
+                        <button
+                          type='button'
+                          className='btn btn-danger-outline'
+                          onClick={handleConfirmDeleteNotes}
+                        >
+                          Confirm remove
+                        </button>
+                        <button
+                          type='button'
+                          className='text-reset-btn'
+                          onClick={function () {
+                            setConfirmDeleteNote(false)
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className='notes-empty'>
+                  <p className='notes-empty-copy'>
+                    Record your own tasting impressions, ratio adjustments, or
+                    garnish tips for this pour. Notes stay saved locally in this
+                    browser.
+                  </p>
+                  <button
+                    type='button'
+                    className='btn btn-outline'
+                    onClick={handleStartEditNotes}
+                  >
+                    Add tasting note &amp; prep tips
+                  </button>
+                </div>
+              )}
             </div>
 
             {cocktail.iba && (

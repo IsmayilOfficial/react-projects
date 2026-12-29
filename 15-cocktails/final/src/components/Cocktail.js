@@ -4,8 +4,9 @@ import { useGlobalContext } from '../context'
 import CocktailImage from './CocktailImage'
 
 export default function Cocktail({ id, name, image, info, glass, category, iba, tags }) {
-  const { isFavorite, toggleFavorite } = useGlobalContext()
+  const { isFavorite, toggleFavorite, hasCocktailNotes } = useGlobalContext()
   const saved = isFavorite(id)
+  const hasNotes = hasCocktailNotes(id)
 
   const metadataParts = []
   if (info) {
@@ -92,6 +93,11 @@ export default function Cocktail({ id, name, image, info, glass, category, iba, 
             View recipe
             <span aria-hidden='true'> →</span>
           </Link>
+          {hasNotes && (
+            <span className='card-note-indicator' title='Personal tasting notes saved'>
+              Notes saved
+            </span>
+          )}
         </div>
       </div>
     </article>

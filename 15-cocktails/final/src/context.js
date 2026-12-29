@@ -6,6 +6,7 @@ import {
 } from './utils/cocktailApi'
 
 const FAVORITES_STORAGE_KEY = 'cocktails_db_favorites_v1'
+const NOTES_STORAGE_KEY = 'cocktails_db_notes_v1'
 const AppContext = React.createContext()
 
 function loadStoredFavorites() {
@@ -18,6 +19,21 @@ function loadStoredFavorites() {
     return Array.isArray(parsed) ? parsed : []
   } catch (err) {
     return []
+  }
+}
+
+function loadStoredNotes() {
+  try {
+    const raw = window.localStorage.getItem(NOTES_STORAGE_KEY)
+    if (!raw) {
+      return {}
+    }
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? parsed
+      : {}
+  } catch (err) {
+    return {}
   }
 }
 
@@ -34,6 +50,7 @@ const AppProvider = function ({ children }) {
   const [error, setError] = useState('')
   const [reloadNonce, setReloadNonce] = useState(0)
   const [favorites, setFavorites] = useState(loadStoredFavorites)
+  const [cocktailNotes, setCocktailNotes] = useState(loadStoredNotes)
 
   useEffect(function () {
     const timer = window.setTimeout(function () {
@@ -51,6 +68,14 @@ const AppProvider = function ({ children }) {
       // Ignore storage quota or restricted browsing errors
     }
   }, [favorites])
+
+  useEffect(function () {
+    try {
+      window.localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(cocktailNotes))
+    } catch (err) {
+      // Ignore storage quota or restricted browsing errors
+    }
+  }, [cocktailNotes])
 
   useEffect(function () {
     let active = true
@@ -158,6 +183,71 @@ const AppProvider = function ({ children }) {
     setFavorites([])
   }, [])
 
+  const getCocktailNotes = useCallback(
+    function (id) {
+      if (!id) {
+        return null
+      }
+      const entry = cocktailNotes[String(id)]
+      if (!entry || (!entry.tastingNote && !entry.prepTips)) {
+        return null
+      }
+      return entry
+    },
+    [cocktailNotes]
+  )
+
+  const hasCocktailNotes = useCallback(
+    function (id) {
+      return Boolean(getCocktailNotes(id))
+    },
+    [getCocktailNotes]
+  )
+
+  const saveCocktailNotes = useCallback(function (id, payload) {
+    if (!id) {
+      return
+    }
+    const key = String(id)
+    const tastingNote =
+      payload && typeof payload.tastingNote === 'string'
+        ? payload.tastingNote.trim()
+        : ''
+    const prepTips =
+      payload && typeof payload.prepTips === 'string'
+        ? payload.prepTips.trim()
+        : ''
+
+    setCocktailNotes(function (prev) {
+      const next = Object.assign({}, prev)
+      if (!tastingNote && !prepTips) {
+        delete next[key]
+        return next
+      }
+      next[key] = {
+        tastingNote: tastingNote,
+        prepTips: prepTips,
+        updatedAt: new Date().toISOString(),
+      }
+      return next
+    })
+  }, [])
+
+  const deleteCocktailNotes = useCallback(function (id) {
+    if (!id) {
+      return
+    }
+    const key = String(id)
+    setCocktailNotes(function (prev) {
+      if (!prev[key]) {
+        return prev
+      }
+      const next = Object.assign({}, prev)
+      delete next[key]
+      return next
+    })
+  }, [])
+
   const resetFilters = useCallback(function () {
     setSearchInput('')
     setDebouncedSearch('')
@@ -206,6 +296,10 @@ const AppProvider = function ({ children }) {
         toggleFavorite: toggleFavorite,
         isFavorite: isFavorite,
         clearFavorites: clearFavorites,
+        getCocktailNotes: getCocktailNotes,
+        hasCocktailNotes: hasCocktailNotes,
+        saveCocktailNotes: saveCocktailNotes,
+        deleteCocktailNotes: deleteCocktailNotes,
         resetFilters: resetFilters,
         retryFetch: retryFetch,
         hasActiveFilters: hasActiveFilters,
